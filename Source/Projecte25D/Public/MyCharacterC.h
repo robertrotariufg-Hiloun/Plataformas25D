@@ -1,11 +1,12 @@
-// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Camera/CameraComponent.h" //<-- Incluye todo lo de camera/cameracomponent
 #include "GameFramework/Character.h"
+#include "Components/CapsuleComponent.h"
 #include "MyCharacterC.generated.h"
+
 
 //class UCameraComponent; <-- Referencia blanda solo incluye ese componente
 class UInputMappingContext;
@@ -16,7 +17,8 @@ class UAnimMontage;
 class USphereComponent;
 class UMyUserWidgetCPP;
 
-UCLASS()// <-- se le llama Macro
+
+UCLASS()// <-- se le llama Macro 
 class PROJECTE25D_API AMyCharacterC : public ACharacter
 {
 	GENERATED_BODY()
@@ -31,21 +33,36 @@ protected:
 
 public:
 	
-	int combo;
-	int currentstep;
-	bool Isjumping;
-	float horizontal;
-	bool IsPunching;
+	int combo = 0;
+	int currentstep = 0;
+	bool Isjumping = false;
+	float horizontal = 0.f;
+	bool IsPunching = false;
 	bool Death = false;
+	bool canDash = true;
+	bool isDashing = false;
+	bool isInvulnerable = false;
+	float lastFlip = 1.f;
+	
 	
 	FTimerHandle timer;
 	FTimerHandle timer1;
 	FTimerHandle takeDamageTimer;
 	FTimerHandle comboTimer;
+	FTimerHandle dashTimer;
+	FTimerHandle dashCooldownTimer;
+	
 	
 	
 	UPROPERTY(EditAnywhere,Category = Component)
 		float damage;
+	
+	UPROPERTY(EditAnywhere,Category = Variables)
+		float dashspeed = 200.f;
+	UPROPERTY(EditAnywhere,Category = Variables)
+		float dashduration = .2f;
+	UPROPERTY(EditAnywhere,Category = Variables)
+		float dashcooldown = .5f;
 	
 	UPROPERTY(EditAnywhere,Category = Component)
 		UCameraComponent* Camera;
@@ -55,6 +72,7 @@ public:
 		USphereComponent* punchRightCollider;
 	UPROPERTY(EditAnywhere,Category = Component)
 		USphereComponent*ScreamCollider;
+
 	
 	UPROPERTY(EditAnywhere,Category = Input)
 	UInputMappingContext* mappingContext;
@@ -66,6 +84,8 @@ public:
     	UInputAction* punchAction;
     UPROPERTY(EditAnywhere,Category = Input)
     	UInputAction* pauseAction;
+	UPROPERTY(EditAnywhere,Category = Input)
+		UInputAction* dashAction;
 	
 		
     UPROPERTY(EditAnywhere,Category = Anim)
@@ -91,6 +111,8 @@ public:
 		USoundBase* jumpSFX;
 	UPROPERTY(EditAnywhere,Category = Audio)
 		USoundCue* hitSFX;
+	UPROPERTY(EditAnywhere,Category = Audio)
+		USoundBase* dashSFX;
 		
 	
 	// Called every frame
@@ -105,6 +127,7 @@ public:
 	void ContinueCombo();
 	void Pausing ( const FInputActionValue& _value);
 	void StopMovement ();
+	void Dash (const FInputActionValue& _value );
 	
 	UFUNCTION()
 	void OnPunchBeginOverlap(UPrimitiveComponent* OverlappedComponent,AActor* otherActor,UPrimitiveComponent* 
@@ -112,12 +135,12 @@ public:
 
 	void ActivateColliders();
 	void DeactivateColliders();
-	
 	void TakeDamage(float _damage);
-	
 	void ReturnInput();
 	void ReturnCombo();
-	
 	void PlayComboStep(int step);
+	void EndDash();
+	void ResetDash();
+	
 	
 };

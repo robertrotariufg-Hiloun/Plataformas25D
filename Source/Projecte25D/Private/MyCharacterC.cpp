@@ -15,7 +15,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
-
+#include "Components/CapsuleComponent.h"
 
 
 
@@ -36,6 +36,7 @@ AMyCharacterC::AMyCharacterC()
 	punchRightCollider->AttachToComponent(GetMesh(), attacmentRules, "RightHand");
 	punchLeftCollider->SetSphereRadius(35);
 	punchRightCollider->SetSphereRadius(35);
+
 	
 }
 
@@ -109,6 +110,7 @@ void AMyCharacterC::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	enhancedComponent->BindAction(moveAction, ETriggerEvent::Completed, this, &AMyCharacterC::StopMovement);
 	enhancedComponent->BindAction(punchAction, ETriggerEvent::Started, this, &AMyCharacterC::Punching);
 	enhancedComponent->BindAction(pauseAction, ETriggerEvent::Started, this, &AMyCharacterC::Pausing);
+	enhancedComponent->BindAction (dashAction, ETriggerEvent :: Started, this, &AMyCharacterC::Dash);
 
 }
 
@@ -119,18 +121,19 @@ void AMyCharacterC::Move(const FInputActionValue& _value)
 	{
 		return;
 	}
+	
 		horizontal = _value.Get<float>();
 		AddMovementInput(FVector(horizontal,0,0));
-		if (horizontal < 0 )
-		{
-			GetMesh()->SetRelativeRotation(FRotator(0,-270, 0));
-			
-		}
-		else if (horizontal > 0)
-		{
-			GetMesh()->SetRelativeRotation(FRotator(0,-90, 0));
-
-		}
+	if (horizontal < 0)
+	{
+		lastFlip = -1.f;
+		GetMesh()->SetRelativeRotation(FRotator(0, -270, 0));
+	}
+	else if (horizontal > 0)
+	{
+		lastFlip = 1.f;
+		GetMesh()->SetRelativeRotation(FRotator(0, -90, 0));
+	}
 	
 	
 }
@@ -164,8 +167,6 @@ void AMyCharacterC::Punching(const FInputActionValue& _value)
 	if (IsPunching )
 	{
 		combo = FMath::Min(combo + 1, 3);
-
-		
 		return;
 	}
 
@@ -206,6 +207,8 @@ void AMyCharacterC::PlayComboStep(int step)
 	
 }
 
+
+
 void AMyCharacterC::ContinueCombo()
 {
 	if (Death==true) return;
@@ -215,7 +218,6 @@ void AMyCharacterC::ContinueCombo()
 		currentstep++;
 		PlayComboStep(currentstep);
 	}
-	
 	else
 	{
 		combo = 0;
@@ -267,6 +269,7 @@ void AMyCharacterC::StopMovement()
 #pragma region // === TAKE DAMAGE ===
 void AMyCharacterC::TakeDamage(float _damage)
 {
+	if (isInvulnerable) return;
 	
 	UMyGameInstanceCPP*  myGameInstance = Cast<UMyGameInstanceCPP>(GetGameInstance());
 	if (!IsValid(myGameInstance))
@@ -309,6 +312,39 @@ void AMyCharacterC::ReturnCombo()
 	
 	DeactivateColliders();
 	
+}
+#pragma endregion
+#pragma region // === DASH ===
+void AMyCharacterC::Dash(const FInputActionValue& _value)
+{
+	if (!canDash || isDashing || Death) return;
+	
+	canDash = false;
+	isDashing = true;
+	isInvulnerable = true;
+	
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Pawn, ECR_Overlap);
+	LaunchCharacter(FVector(lastFlip* dashspeed, 0.f, 0.f), true, true);
+
+	GetCharacterMovement()->GravityScale = 0.f;
+	
+	GetWorld()->GetTimerManager().SetTimer(dashTimer, this, &AMyCharacterC::EndDash, dashduration);
+	
+	
+}
+void AMyCharacterC::EndDash()
+{
+	isInvulnerable = false;
+	isDashing = false;
+
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	GetCharacterMovement()->GravityScale = 1.f;
+	GetWorld()->GetTimerManager().SetTimer(dashCooldownTimer, this, &AMyCharacterC::ResetDash, dashcooldown);
+}
+
+void AMyCharacterC::ResetDash()
+{
+	canDash = true;
 }
 #pragma endregion
 
