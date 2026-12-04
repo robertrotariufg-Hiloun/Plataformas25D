@@ -387,16 +387,18 @@ void AMyCharacterC::EndDash()
 {
 	isInvulnerable = false;
 	isDashing = false;
-	Isjumping = false;
 
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	GetCharacterMovement()->GravityScale = 1.f;
 	GetWorld()->GetTimerManager().SetTimer(dashCooldownTimer, this, &AMyCharacterC::ResetDash, dashcooldown);
+
 }
 
 void AMyCharacterC::ResetDash()
 {
 	canDash = true;
+	Isjumping = false;
+
 }
 
 

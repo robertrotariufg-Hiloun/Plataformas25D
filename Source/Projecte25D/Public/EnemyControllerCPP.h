@@ -41,6 +41,8 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, Category=Anim)
 		UAnimMontage* attackAnimMontage;
+	UPROPERTY(VisibleAnywhere, Category=Anim)
+		UAnimInstance* hitMontage;
 	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

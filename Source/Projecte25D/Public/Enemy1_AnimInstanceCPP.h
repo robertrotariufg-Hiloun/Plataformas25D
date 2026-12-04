@@ -22,6 +22,8 @@ public:
 	
 	UPROPERTY(VisibleAnywhere,blueprintReadOnly)
 	bool death;
+	UPROPERTY(VisibleAnywhere,blueprintReadOnly)
+	float speed;
 	
 	virtual void NativeUpdateAnimation(float DeltaTime) override; // Update del blueprint anim
 	

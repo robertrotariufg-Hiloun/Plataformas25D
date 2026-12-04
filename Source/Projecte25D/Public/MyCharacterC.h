@@ -44,6 +44,7 @@ public:
 	bool isInvulnerable = false;
 	float lastFlip = 1.f;
 	bool specialAttack = false;
+	 bool isGrounded = false;
 	
 	FTimerHandle timer;
 	FTimerHandle timer1;

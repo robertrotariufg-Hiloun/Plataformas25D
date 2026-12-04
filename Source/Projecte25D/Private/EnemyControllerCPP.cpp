@@ -94,6 +94,7 @@ void AEnemyControllerCPP::OnPunchBeginOverlap(UPrimitiveComponent* OverlappedCom
 void AEnemyControllerCPP::TakeDamage(float _damage)
 {
 	
+	
 }
 
 void AEnemyControllerCPP::Combat()
