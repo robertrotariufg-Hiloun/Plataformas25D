@@ -29,6 +29,7 @@ AMyCharacterC::AMyCharacterC()
 	
 	punchLeftCollider = CreateDefaultSubobject<USphereComponent>("Left Punch");
 	punchRightCollider = CreateDefaultSubobject<USphereComponent>("Right Punch");
+	ScreamCollider = CreateDefaultSubobject<USphereComponent>("Hips");
 	
 	const FAttachmentTransformRules attacmentRules = FAttachmentTransformRules(EAttachmentRule :: SnapToTarget, EAttachmentRule :: SnapToTarget, EAttachmentRule::KeepWorld, false);
 	
@@ -36,6 +37,11 @@ AMyCharacterC::AMyCharacterC()
 	punchRightCollider->AttachToComponent(GetMesh(), attacmentRules, "RightHand");
 	punchLeftCollider->SetSphereRadius(35);
 	punchRightCollider->SetSphereRadius(35);
+	
+	ScreamCollider->AttachToComponent(GetMesh(), attacmentRules, "Hips");
+	ScreamCollider->SetSphereRadius(195);
+	
+	
 
 	
 }
@@ -65,10 +71,12 @@ void AMyCharacterC::BeginPlay()
 	//UE_Log(LogTemp, Log, TEXT("Antonio va a pescar")); Log consola
 	GEngine->AddOnScreenDebugMessage(-1,10.0f,FColor::Red, TEXT("Begin Player "));//Esto aparece en las builds
 	
-	if (IsValid(punchLeftCollider) && IsValid(punchRightCollider))
+	if (IsValid(punchLeftCollider) && IsValid(punchRightCollider )&& IsValid(ScreamCollider))
 	{
 		punchLeftCollider->OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterC::OnPunchBeginOverlap);
 		punchRightCollider->OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterC::OnPunchBeginOverlap);
+		ScreamCollider->OnComponentBeginOverlap.AddDynamic(this, &AMyCharacterC::onScreamBeginOverlap);
+		
 	}
 	
 	gameplayWidget = CreateWidget<UMyUserWidgetCPP>(playerController, myUserWidgetClass);
@@ -111,6 +119,8 @@ void AMyCharacterC::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	enhancedComponent->BindAction(punchAction, ETriggerEvent::Started, this, &AMyCharacterC::Punching);
 	enhancedComponent->BindAction(pauseAction, ETriggerEvent::Started, this, &AMyCharacterC::Pausing);
 	enhancedComponent->BindAction (dashAction, ETriggerEvent :: Started, this, &AMyCharacterC::Dash);
+	
+	enhancedComponent->BindAction(screamAction, ETriggerEvent :: Started, this, &AMyCharacterC::ScreamAttack);
 
 }
 
@@ -226,6 +236,7 @@ void AMyCharacterC::ContinueCombo()
 	}
 		
 }
+
 void AMyCharacterC::OnPunchBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* otherActor,
 	UPrimitiveComponent* otherOverlappedComponent, int otherBodyIndex, bool fromSweep, const FHitResult& sweepResult)
 {
@@ -240,6 +251,7 @@ void AMyCharacterC::OnPunchBeginOverlap(UPrimitiveComponent* OverlappedComponent
 	
 }
 
+
 void AMyCharacterC::ActivateColliders()
 {
 	punchLeftCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
@@ -252,7 +264,42 @@ void AMyCharacterC::DeactivateColliders()
 	punchRightCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-		
+
+#pragma region // === SCREAM ===
+void AMyCharacterC::ScreamAttack(const FInputActionValue& _value)
+{
+	if (combo >= 1) return;
+	
+	specialAttack = true;
+	UMySoundManagerCPP* soundmanager = GetGameInstance()->GetSubsystem<UMySoundManagerCPP>();
+	if (IsValid(soundmanager)) soundmanager->PlaySFX(screamSFX);
+	GetWorld()->GetTimerManager().SetTimer(specialAttackTimer, this, &AMyCharacterC :: 
+		ActivateScream, screamMontage->GetPlayLength() );
+}
+void AMyCharacterC::ActivateScream()
+{
+	ScreamCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	
+}
+void AMyCharacterC::DeactivateScream()
+{
+	ScreamCollider->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void AMyCharacterC::onScreamBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* otherActor,
+	UPrimitiveComponent* otherOverlappedComponent, int otherBodyIndex, bool fromSweep, const FHitResult& sweepResult)
+{
+	AEnemyControllerCPP* enemycontroller = Cast<AEnemyControllerCPP>(otherActor);
+	
+	if(IsValid(enemycontroller))
+	{
+		enemycontroller->TakeDamage(damage2);
+	}
+	
+}
+
+
+#pragma endregion
 #pragma endregion 
 
 void AMyCharacterC::Pausing(const FInputActionValue& _value)
@@ -320,6 +367,7 @@ void AMyCharacterC::Dash(const FInputActionValue& _value)
 	if (!canDash || isDashing || Death) return;
 	
 	canDash = false;
+	Isjumping = true;
 	isDashing = true;
 	isInvulnerable = true;
 	
@@ -332,10 +380,14 @@ void AMyCharacterC::Dash(const FInputActionValue& _value)
 	
 	
 }
+
+
+
 void AMyCharacterC::EndDash()
 {
 	isInvulnerable = false;
 	isDashing = false;
+	Isjumping = false;
 
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	GetCharacterMovement()->GravityScale = 1.f;
@@ -346,6 +398,8 @@ void AMyCharacterC::ResetDash()
 {
 	canDash = true;
 }
+
+
 #pragma endregion
 
 

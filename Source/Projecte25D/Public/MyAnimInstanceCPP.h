@@ -25,6 +25,8 @@ public:
 	bool jumping;
 	UPROPERTY(VisibleAnywhere,blueprintReadOnly)
     bool death;
+	UPROPERTY(VisibleAnywhere,blueprintReadOnly)
+	bool specialattack;
 	
 	virtual void NativeUpdateAnimation(float DeltaTime) override; // Update del blueprint anim
 	

@@ -43,7 +43,7 @@ public:
 	bool isDashing = false;
 	bool isInvulnerable = false;
 	float lastFlip = 1.f;
-	
+	bool specialAttack = false;
 	
 	FTimerHandle timer;
 	FTimerHandle timer1;
@@ -51,11 +51,14 @@ public:
 	FTimerHandle comboTimer;
 	FTimerHandle dashTimer;
 	FTimerHandle dashCooldownTimer;
+	FTimerHandle specialAttackTimer;
 	
 	
 	
 	UPROPERTY(EditAnywhere,Category = Component)
 		float damage;
+	UPROPERTY(EditAnywhere,Category = Component)
+		float damage2;
 	
 	UPROPERTY(EditAnywhere,Category = Variables)
 		float dashspeed = 200.f;
@@ -85,7 +88,10 @@ public:
     UPROPERTY(EditAnywhere,Category = Input)
     	UInputAction* pauseAction;
 	UPROPERTY(EditAnywhere,Category = Input)
+	
 		UInputAction* dashAction;
+	UPROPERTY(EditAnywhere,Category = Input)
+		UInputAction* screamAction;
 	
 		
     UPROPERTY(EditAnywhere,Category = Anim)
@@ -113,6 +119,8 @@ public:
 		USoundCue* hitSFX;
 	UPROPERTY(EditAnywhere,Category = Audio)
 		USoundBase* dashSFX;
+	UPROPERTY(EditAnywhere,Category = Audio)
+		USoundBase* screamSFX;
 		
 	
 	// Called every frame
@@ -128,9 +136,14 @@ public:
 	void Pausing ( const FInputActionValue& _value);
 	void StopMovement ();
 	void Dash (const FInputActionValue& _value );
+	void ScreamAttack(const FInputActionValue& _value);
 	
 	UFUNCTION()
 	void OnPunchBeginOverlap(UPrimitiveComponent* OverlappedComponent,AActor* otherActor,UPrimitiveComponent* 
+		otherOverlappedComponent,int otherBodyIndex, bool fromSweep,const FHitResult& sweepResult);
+	
+	UFUNCTION()
+	void onScreamBeginOverlap(UPrimitiveComponent* OverlappedComponent,AActor* otherActor,UPrimitiveComponent* 
 		otherOverlappedComponent,int otherBodyIndex, bool fromSweep,const FHitResult& sweepResult);
 
 	void ActivateColliders();
@@ -141,6 +154,8 @@ public:
 	void PlayComboStep(int step);
 	void EndDash();
 	void ResetDash();
+	void ActivateScream();
+	void DeactivateScream();
 	
 	
 };
